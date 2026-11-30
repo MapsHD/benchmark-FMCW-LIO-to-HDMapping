@@ -1,0 +1,92 @@
+# FMCW-LIO configuration for the benchmark's canonical bag (see
+# benchmark-HDMapping-Orchestration README, "Canonical bag": /lidar/pointcloud
+# PointCloud2 with x y z intensity ring time t, /lidar/imu in m/s^2, both frame "lidar").
+# FMCW-LIO's own config/velodyne32_urbannav.yaml (its spinning-lidar config),
+# unchanged except the sensor description:
+#   - common/topic_imu, topic_lidar: the canonical topics
+#   - common/p_bl_b: zero, R_bl identity (the canonical IMU is in the lidar frame)
+#   - scan_preprocess/lidar_type: 4, see the comment there
+#   - mapping/detection_range: 60 m (the Hesai QT64 range)
+# imu_preprocess/scaling stays false: the canonical IMU is already in m/s^2.
+
+pose_io:
+    dump: false
+    dir_path: "/home/xxx/fmcw_lio_ws/log/"
+
+map_io:
+    dump: false
+    dir_path: "/home/xxx/fmcw_lio_ws/map/"
+
+ground_truth_io:
+    display: false
+    file_path: "/home/xxx/fmcw_lio_ws/gt/gt.txt"
+
+common:
+    topic_imu: "/lidar/imu"
+    topic_lidar: "/lidar/pointcloud"
+    # time difference of LiDAR w.r.t. IMU
+    time_diff_bl: 0.0
+    # extrinsic parameter of LiDAR frame w.r.t. IMU frame
+    R_bl: [ 1.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 
+            0.0, 0.0, 1.0 ]
+    p_bl_b: [ 0.0, 0.0, 0.0 ]
+    # use Doppler velocity
+    use_doppler: false
+
+imu_preprocess:
+    gravity_scale: 9.81
+    scaling: false
+
+scan_preprocess:
+    # { Aeva = 1, Hesai = 2, RoboSense = 3, Ouster = 4, Velodyne = 5, Livox = 6 }
+    # Ouster (4), not Velodyne (5): FMCW-LIO reads Velodyne `time` with a 1e-3 scale (microseconds),
+    # but the canonical `time` is in seconds. Ouster mode reads `t` (uint32 ns, 1e-6 -> ms), which the
+    # canonical bag also carries. FMCW-LIO parses the fields itself, so the mode only picks the time field.
+    lidar_type: 4
+    scan_rate: 10
+    skip_radius: 1.0
+    point_select_interval_lio: 4
+    # is the scan message timestamp the scan end timestamp
+    scan_end_timestamp: false
+
+initialization:
+    #  { StaticWithoutBias = 1, StaticWithBias = 2 }
+    init_method: 2
+    max_imu_num: 100
+    init_mapping: false
+
+propagation:
+    # { RungeKutta2 = 1, RungeKutta3 = 2, RungeKutta4 = 3, Mechanization = 4, ACI2 = 5 }
+    integration_method: 1
+    # { RungeKutta2 = 1, RungeKutta3 = 2, RungeKutta4 = 3, Mechanization = 4, ACI2 = 5 }
+    compensation_method: 1
+    # { NearestNeighbor = 1, LinearInterpolation = 2, RightEndpoint = 3 }
+    point_weight_method: 1
+    # IMU parameter
+    gyroscope_cov: 0.1
+    accelerometer_cov: 0.1
+    gyroscope_bias_cov: 0.0001
+    accelerometer_bias_cov: 0.0001
+
+update:
+    iteration_num: 3
+    nearest_point_num: 5
+    point_cov: 0.001
+
+mapping:
+    # { ikdTree = 1, iVox = 2 }
+    map_structure_type: 1
+    voxel_filter_size_scan: 1.0
+    # ikd-Tree parameter
+    detection_range: 60.0
+    map_region_length: 1000.0
+    voxel_filter_size_map: 1.0
+    # iVox parameter
+    ivox_resolution: 2.0
+    # { CENTER = 1, NEARBY6 = 2, NEARBY18 = 3, NEARBY26 = 4 }
+    ivox_nearby_type: 2
+
+publishing:
+    publish_dense_scan: true
+    publish_tf_imu_rate: false

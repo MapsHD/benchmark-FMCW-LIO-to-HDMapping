@@ -68,6 +68,7 @@ COPY ./src/fmcw-lio-to-hdmapping ./src/fmcw-lio-to-hdmapping
 # Benchmark launch (parameter file as a roslaunch arg) added into the
 # fmcw_lio package; preflight check used by the run script.
 COPY ./overlay/launch/  ./src/FMCW-LIO/launch/
+COPY ./overlay/config/  ./src/FMCW-LIO/config/
 COPY ./overlay/scripts/ /ros_ws/scripts/
 
 # Build FMCW-LIO (with Free-Init, its default) and the converter. The final
